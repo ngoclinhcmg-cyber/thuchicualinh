@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2563eb">
+  <title>Quản Lý Gia Đình</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <!-- Thư viện Chart.js vẽ biểu đồ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Header cố định -->
+  <header class="app-header">
+    <h1 id="header-title">Thu Chi & Thống Kê</h1>
+  </header>
+
+  <main class="app-content">
+    <!-- TAB 1: THU CHI & THỐNG KÊ -->
+    <section id="tab-expense" class="tab-pane active">
+      <!-- Tổng quan số dư -->
+      <div class="summary-grid">
+        <div class="stat-card balance">
+          <span>Số dư hiện tại</span>
+          <strong id="total-balance">0 ₫</strong>
+        </div>
+        <div class="stat-card income">
+          <span>Tổng thu</span>
+          <strong id="total-income">+0 ₫</strong>
+        </div>
+        <div class="stat-card expense">
+          <span>Tổng chi</span>
+          <strong id="total-expense">-0 ₫</strong>
+        </div>
+      </div>
+
+      <!-- Biểu đồ tròn chi tiêu -->
+      <div class="card">
+        <h2>Biểu đồ chi tiêu theo danh mục</h2>
+        <div class="chart-container">
+          <canvas id="expense-chart"></canvas>
+          <p id="chart-empty" class="empty-hint">Chưa có dữ liệu chi tiêu để vẽ biểu đồ</p>
+        </div>
+      </div>
+
+      <!-- Form thêm giao dịch -->
+      <div class="card">
+        <h2>Thêm giao dịch mới</h2>
+        <form id="tx-form">
+          <div class="form-group">
+            <label for="tx-title">Nội dung</label>
+            <input type="text" id="tx-title" placeholder="Ví dụ: Đi chợ, Lương tháng..." required>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="tx-amount">Số tiền (VNĐ)</label>
+              <input type="number" id="tx-amount" placeholder="50000" min="1" required>
+            </div>
+            <div class="form-group">
+              <label for="tx-date">Ngày</label>
+              <input type="date" id="tx-date" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="tx-type">Loại</label>
+              <select id="tx-type">
+                <option value="expense" selected>Chi tiêu (-)</option>
+                <option value="income">Thu nhập (+)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tx-category">Danh mục</label>
+              <select id="tx-category">
+                <option value="Ăn uống">Ăn uống</option>
+                <option value="Xăng xe">Xăng xe</option>
+                <option value="Hóa đơn">Hóa đơn</option>
+                <option value="Mua sắm">Mua sắm</option>
+                <option value="Thu nhập">Thu nhập / Lương</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Lưu giao dịch</button>
+        </form>
+      </div>
+
+      <!-- Lịch sử giao dịch -->
+      <div class="card">
+        <div class="card-header-flex">
+          <h2>Lịch sử giao dịch</h2>
+          <button id="btn-clear-all" class="btn-text-danger">Xóa tất cả</button>
+        </div>
+        <div id="tx-list" class="tx-list"></div>
+        <p id="tx-empty" class="empty-hint">Chưa có giao dịch nào.</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: THỰC ĐƠN AI (GEMINI) -->
+    <section id="tab-meal" class="tab-pane">
+      <div class="card">
+        <h2>Gợi ý thực đơn 7 ngày (Gemini AI)</h2>
+        <form id="meal-form">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="meal-budget">Ngân sách/tuần (VNĐ)</label>
+              <input type="number" id="meal-budget" value="1000000" step="50000" required>
+            </div>
+            <div class="form-group">
+              <label for="meal-people">Số người ăn</label>
+              <input type="number" id="meal-people" value="2" min="1" max="20" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="meal-note">Khẩu vị / Yêu cầu thêm</label>
+            <input type="text" id="meal-note" placeholder="Ví dụ: Ăn lành mạnh, không hải sản, có bé nhỏ...">
+          </div>
+          <button type="submit" id="btn-generate-meal" class="btn-primary">✨ Gợi ý thực đơn 7 ngày</button>
+        </form>
+      </div>
+
+      <div id="meal-loading" class="card loading-box hidden">
+        <div class="spinner"></div>
+        <p>Gemini đang lên thực đơn & tính toán dinh dưỡng...</p>
+      </div>
+
+      <div id="meal-result" class="hidden">
+        <div class="card summary-meal">
+          <div class="card-header-flex">
+            <div>
+              <span>Tổng chi phí ước tính</span>
+              <h3 id="meal-total-cost">0 ₫</h3>
+            </div>
+            <button id="btn-save-meal-expense" class="btn-success">Ghi vào chi tiêu</button>
+          </div>
+        </div>
+        <div id="meal-days-container"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TÍNH XĂNG XE -->
+    <section id="tab-fuel" class="tab-pane">
+      <div class="card">
+        <h2>Tính chi phí xăng xe</h2>
+        <div class="vehicle-switch">
+          <button type="button" class="v-btn active" data-vehicle="car">🚗 Ô tô</button>
+          <button type="button" class="v-btn" data-vehicle="moto">🏍️ Xe máy</button>
+        </div>
+
+        <div class="form-group">
+          <label for="fuel-distance">Quãng đường di chuyển (km)</label>
+          <input type="number" id="fuel-distance" placeholder="Ví dụ: 120" step="0.1" min="0">
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="fuel-rate">Tiêu hao (lít/100km)</label>
+            <input type="number" id="fuel-rate" step="0.1" min="0.1">
+          </div>
+          <div class="form-group">
+            <label for="fuel-price">Giá xăng/dầu (₫/lít)</label>
+            <input type="number" id="fuel-price" step="100" min="1000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fuel-note">Ghi chú chuyến đi</label>
+          <input type="text" id="fuel-note" placeholder="Ví dụ: Đi làm, về quê, đi Nha Trang...">
+        </div>
+
+        <div class="fuel-result-box">
+          <div class="fuel-res-item">
+            <span>Lượng nhiên liệu</span>
+            <strong id="res-liters">0.00 lít</strong>
+          </div>
+          <div class="fuel-res-item">
+            <span>Thành tiền ước tính</span>
+            <strong id="res-fuel-cost" class="highlight-cost">0 ₫</strong>
+          </div>
+        </div>
+
+        <button type="button" id="btn-save-fuel" class="btn-primary">Lưu vào Chi tiêu (Xăng xe)</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: CÀI ĐẶT -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="card">
+        <h2>Cấu hình Gemini AI</h2>
+        <div class="form-group">
+          <label for="set-api-key">Gemini API Key</label>
+          <input type="password" id="set-api-key" placeholder="Dán mã API Key từ Google AI Studio...">
+          <small class="help-text">Mã chỉ lưu cục bộ trên máy của bạn để gọi trực tiếp Gemini API.</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Định mức xăng xe mặc định</h2>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="set-car-rate">Ô tô (lít/100km)</label>
+            <input type="number" id="set-car-rate" step="0.1" value="7.5">
+          </div>
+          <div class="form-group">
+            <label for="set-moto-rate">Xe máy (lít/100km)</label>
+            <input type="number" id="set-moto-rate" step="0.1" value="2.2">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="set-fuel-price">Giá xăng mặc định (VNĐ/lít)</label>
+          <input type="number" id="set-fuel-price" step="100" value="21000">
+        </div>
+        <button type="button" id="btn-save-settings" class="btn-primary">Lưu cài đặt</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Thanh điều hướng dưới đáy (Bottom Navigation) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="tab-expense" data-title="Thu Chi & Thống Kê">
+      <span class="icon">💰</span>
+      <span class="label">Thu chi</span>
+    </button>
+    <button class="nav-btn" data-target="tab-meal" data-title="Thực Đơn Gemini AI">
+      <span class="icon">🍱</span>
+      <span class="label">Thực đơn</span>
+    </button>
+    <button class="nav-btn" data-target="tab-fuel" data-title="Tính Xăng Xe">
+      <span class="icon">⛽</span>
+      <span class="label">Xăng xe</span>
+    </button>
+    <button class="nav-btn" data-target="tab-settings" data-title="Cài Đặt Hệ Thống">
+      <span class="icon">⚙️</span>
+      <span class="label">Cài đặt</span>
+    </button>
+  </nav>
+
+  <!-- Toast thông báo -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

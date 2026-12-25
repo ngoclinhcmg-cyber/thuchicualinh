@@ -1,0 +1,10 @@
+{
+  "name": "Quản Lý Gia Đình",
+  "short_name": "QL Thu Chi",
+  "description": "Ứng dụng quản lý thu chi, thực đơn Gemini AI và tính chi phí xăng xe",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "orientation": "portrait"
+}
